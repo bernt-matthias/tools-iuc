@@ -3,11 +3,19 @@
 <eLinkResult>
 
   <LinkSet>
-    <DbFrom>taxonomy</DbFrom>
+    <DbFrom>protein</DbFrom>
     <IdList>
-      <Id>510899</Id>
+      <Id>120407068</Id>
     </IdList>
-    
+    <LinkSetDb>
+      <DbTo>gene</DbTo>
+      <LinkName>protein_gene</LinkName>
+      
+        <Link>
+				<Id>7157</Id>
+			</Link>
+      
+    </LinkSetDb>
   </LinkSet>
 </eLinkResult>
 

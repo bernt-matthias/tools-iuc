@@ -2,7 +2,7 @@
 <macros>
   <token name="@PROFILE@">24.2</token>
   <token name="@TOOL_VERSION@">1.70</token>
-  <token name="@VERSION_SUFFIX@">5</token>
+  <token name="@VERSION_SUFFIX@">6</token>
   <token name="@WRAPPER_VERSION@">@TOOL_VERSION@+galaxy@VERSION_SUFFIX@</token>
   <token name="@EMAIL_ARGUMENTS@">
 --user_email "$__user_email__"
@@ -636,6 +636,13 @@ permissions.
             <expand macro="none_link_macro" name="db_select_none" label="To NCBI Database" />
           </when>
         </conditional>
+  </xml>
+  <!-- Replay a recorded NCBI response instead of querying NCBI; set by the tool
+       tests only. The script resolves the name inside the tool's fixtures
+       directory and rejects path separators, so the value cannot address other
+       files. -->
+  <xml name="test_fixture_param">
+    <param name="test_fixture" type="hidden" value="" label="Recorded response to replay" help="Testing only: file name in the tool's fixtures directory whose recorded NCBI response is replayed instead of querying NCBI."/>
   </xml>
   <xml name="linkmacro">
     <conditional name="cmd">
@@ -4469,6 +4476,13 @@ permissions.
           </when>
     </conditional>
   </xml>
+  <token name="@CMD_TEST_FIXTURE@">
+    <![CDATA[
+#if str($test_fixture).strip()
+    --test-fixture '$test_fixture'
+#end if
+    ]]>
+  </token>
   <token name="@LINK_TOKEN@">
     <![CDATA[
 #if $cmd.db_from_link.db_to.db_select_to == 'n/a':

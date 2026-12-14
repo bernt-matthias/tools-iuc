@@ -1,0 +1,14 @@
+{
+    "_comment": "Recorded response body from the NCBI ELink API, replayed by elink.py --test-fixture so the tool tests need no network access. The NCBI WebEnv session id is replaced by a fixed placeholder.",
+    "request": {
+        "dbfrom": "nuccore",
+        "db": "protein",
+        "cmd": "neighbor_history",
+        "retmode": "xml",
+        "linkname": "nuccore_protein",
+        "id": "1899688395,1896832511"
+    },
+    "responses": [
+        "<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n<!DOCTYPE eLinkResult PUBLIC \"-//NLM//DTD elink 20101123//EN\" \"https://eutils.ncbi.nlm.nih.gov/eutils/dtd/20101123/elink.dtd\">\n<eLinkResult>\n<LinkSet>\n\t<DbFrom>nuccore</DbFrom>\n\t<IdList>\n\t\t<Id>1899688395</Id>\n\t\t<Id>1896832511</Id>\n\t</IdList>\n\t<LinkSetDbHistory>\n\t\t<DbTo>protein</DbTo>\n\t\t<LinkName>nuccore_protein</LinkName>\n\t\t<QueryKey>1</QueryKey>\n\t</LinkSetDbHistory>\n\t<WebEnv>MCID_000000000000000000000000</WebEnv>\n</LinkSet>\n</eLinkResult>\n"
+    ]
+}

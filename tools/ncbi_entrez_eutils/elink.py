@@ -36,6 +36,10 @@ if __name__ == '__main__':
     # Optional
     parser.add_argument('--linkname', help='Restrict results to a specific link source')
     parser.add_argument('--retmode', choices=['xml', 'json', 'uilist'], help='Output format')
+    parser.add_argument('--test-fixture',
+                        help='Name of a file in the tool fixtures directory whose '
+                             'recorded NCBI response is replayed instead of '
+                             'querying NCBI (tool testing only)')
 
     # TODO: dates, linkname, term, holding
     # neighbor or neighbor_history and dbfrom is pubmed
@@ -47,7 +51,12 @@ if __name__ == '__main__':
     # Output
     args = parser.parse_args()
 
-    c = eutils.Client(history_file=args.history_file, user_email=args.user_email, admin_email=args.admin_email)
+    c = eutils.Client(history_file=args.history_file, user_email=args.user_email,
+                      admin_email=args.admin_email, fixture=args.test_fixture)
+
+    if args.test_fixture:
+        logging.info("Replaying recorded NCBI responses from fixture %s",
+                     args.test_fixture)
 
     payload = {
         'dbfrom': args.dbfrom,

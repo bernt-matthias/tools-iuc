@@ -4,6 +4,12 @@
     <import>macros.xml</import>
   </macros>
   <expand macro="requirements"/>
+  <required_files>
+    <include path="elink.py"/>
+    <include path="eutils.py"/>
+    <include path="DTDs/" type="prefix"/>
+    <include path="fixtures/" type="prefix"/>
+  </required_files>
   <version_command>python '$__tool_directory__/elink.py' --version</version_command>
   <command detect_errors="aggressive"><![CDATA[
 python '$__tool_directory__/elink.py'
@@ -14,10 +20,13 @@ python '$__tool_directory__/elink.py'
 
 @LIST_OR_HIST@
 
+@CMD_TEST_FIXTURE@
+
 > $default]]></command>
   <inputs>
     <expand macro="list_or_hist"/>
     <expand macro="linkmacro"/>
+    <expand macro="test_fixture_param"/>
   </inputs>
   <outputs>
     <data format="xml" name="default" label="NCBI ${cmd.cmd_select} Links From ${cmd.db_from_link.db_select_from_link} To ${cmd.db_from_link.db_to.db_select_to} Via ${cmd.db_from_link.db_to.linkname}">
@@ -34,13 +43,17 @@ python '$__tool_directory__/elink.py'
     </collection>
   </outputs>
   <tests>
+    <!-- Every test replays a recorded NCBI response from fixtures/ through the
+         hidden test_fixture parameter, so the suite needs no network access and
+         no NCBI link name or history server session can drift under it. -->
     <test expect_num_outputs="1">
+      <!-- neighbor, all links, XML passthrough -->
       <conditional name="cmd">
         <param name="cmd_select" value="neighbor"/>
         <conditional name="db_from_link">
-          <param name="db_select_from_link" value="taxonomy"/>
+          <param name="db_select_from_link" value="protein"/>
           <conditional name="db_to">
-            <param name="db_select_to" value="pubmed"/>
+            <param name="db_select_to" value="gene"/>
             <param name="linkname" value="None"/>
           </conditional>
         </conditional>
@@ -48,18 +61,20 @@ python '$__tool_directory__/elink.py'
       </conditional>
       <conditional name="query_source">
         <param name="qss" value="id_list"/>
-        <param name="id_list" value="510899"/>
+        <param name="id_list" value="120407068"/>
       </conditional>
-      <output name="default" file="pm-tax-neighbor.xml" ftype="xml"/>
+      <param name="test_fixture" value="neighbor_protein_gene_all_xml.json"/>
+      <output name="default" file="elink.protein_gene_all.xml" ftype="xml"/>
     </test>
     <test expect_num_outputs="1">
+      <!-- neighbor restricted to one link name, recorded XML converted to a tabular ID list -->
       <conditional name="cmd">
         <param name="cmd_select" value="neighbor"/>
         <conditional name="db_from_link">
           <param name="db_select_from_link" value="gene"/>
           <conditional name="db_to">
             <param name="db_select_to" value="nuccore"/>
-            <param name="linkname" value="gene_nuccore"/>
+            <param name="linkname" value="gene_nuccore_refseqrna"/>
           </conditional>
         </conditional>
         <param name="output_format" value="text"/>
@@ -68,14 +83,16 @@ python '$__tool_directory__/elink.py'
         <param name="qss" value="id_xml"/>
         <param name="id_xml" value="elink.esearch_in_xmlid.xml"/>
       </conditional>
+      <param name="test_fixture" value="neighbor_gene_nuccore_refseqrna_xml.json"/>
       <output name="default" ftype="tabular">
         <assert_contents>
           <has_line line="1899688395"/>
-          <has_line line="1896832511"/>
+          <has_n_lines n="1"/>
         </assert_contents>
       </output>
     </test>
     <test expect_num_outputs="1">
+      <!-- neighbor over all links of a pair, JSON passthrough -->
       <conditional name="cmd">
         <param name="cmd_select" value="neighbor"/>
         <conditional name="db_from_link">
@@ -91,15 +108,16 @@ python '$__tool_directory__/elink.py'
         <param name="qss" value="id_json"/>
         <param name="id_json" value="elink.esearchin_id.json"/>
       </conditional>
+      <param name="test_fixture" value="neighbor_gene_nuccore_all_json.json"/>
       <output name="default" ftype="json">
         <assert_contents>
           <has_text text="gene_nuccore_refseqrna"/>
-          <has_text text="gene_nuccore"/>
           <has_text text="1899688395"/>
         </assert_contents>
       </output>
     </test>
     <test expect_num_outputs="1">
+      <!-- neighbor from a tabular ID file, XML passthrough -->
       <conditional name="cmd">
         <param name="cmd_select" value="neighbor"/>
         <conditional name="db_from_link">
@@ -115,16 +133,18 @@ python '$__tool_directory__/elink.py'
         <param name="qss" value="id_file"/>
         <param name="id_file" value="elink.esearchin_id.tabular"/>
       </conditional>
+      <param name="test_fixture" value="neighbor_gene_nuccore_refseqrna_xml.json"/>
       <output name="default" file="elink.esearchin_id_1link.xml" ftype="xml"/>
     </test>
     <test expect_num_outputs="1">
+      <!-- neighbor_history, JSON: history server reference for a single UID -->
       <conditional name="cmd">
         <param name="cmd_select" value="neighbor_history"/>
         <conditional name="db_from_link">
           <param name="db_select_from_link" value="nuccore"/>
           <conditional name="db_to">
-            <param name="db_select_to" value="gene"/>
-            <param name="linkname" value="nuccore_gene"/>
+            <param name="db_select_to" value="protein"/>
+            <param name="linkname" value="nuccore_protein"/>
           </conditional>
         </conditional>
         <param name="output_format" value="json"/>
@@ -133,16 +153,23 @@ python '$__tool_directory__/elink.py'
         <param name="qss" value="id_json"/>
         <param name="id_json" value="elink.elinkin_1link.json"/>
       </conditional>
-      <output name="default" file="elink.elinkin_1link_hist.json" ftype="json" lines_diff="2"/>
+      <param name="test_fixture" value="neighbor_history_nuccore_protein_json.json"/>
+      <output name="default" file="elink.elinkin_1link_hist.json" ftype="json">
+        <assert_contents>
+          <has_text text="nuccore_protein"/>
+          <has_text text="querykey"/>
+        </assert_contents>
+      </output>
     </test>
     <test expect_num_outputs="1">
+      <!-- neighbor_history, XML: two UIDs recorded as one history server link set -->
       <conditional name="cmd">
         <param name="cmd_select" value="neighbor_history"/>
         <conditional name="db_from_link">
           <param name="db_select_from_link" value="nuccore"/>
           <conditional name="db_to">
-            <param name="db_select_to" value="gene"/>
-            <param name="linkname" value="nuccore_gene"/>
+            <param name="db_select_to" value="protein"/>
+            <param name="linkname" value="nuccore_protein"/>
           </conditional>
         </conditional>
         <param name="output_format" value="xml"/>
@@ -151,16 +178,23 @@ python '$__tool_directory__/elink.py'
         <param name="qss" value="id_xml"/>
         <param name="id_xml" value="elink.elinkin_alllinks_id.xml"/>
       </conditional>
-      <output name="default" file="elink.elinkin_allalllinks_id.xml" ftype="xml" lines_diff="2"/>
+      <param name="test_fixture" value="neighbor_history_nuccore_protein_xml.json"/>
+      <output name="default" file="elink.elinkin_allalllinks_id.xml" ftype="xml">
+        <assert_contents>
+          <has_text text="LinkSetDbHistory"/>
+          <has_text text="1896832511"/>
+        </assert_contents>
+      </output>
     </test>
     <test expect_num_outputs="1">
+      <!-- neighbor_score, recorded scored links converted to a tabular ID list -->
       <conditional name="cmd">
         <param name="cmd_select" value="neighbor_score"/>
         <conditional name="db_from_link">
           <param name="db_select_from_link" value="nuccore"/>
           <conditional name="db_to">
-            <param name="db_select_to" value="gene"/>
-            <param name="linkname" value="nuccore_gene"/>
+            <param name="db_select_to" value="protein"/>
+            <param name="linkname" value="nuccore_protein"/>
           </conditional>
         </conditional>
         <param name="output_format" value="text"/>
@@ -169,6 +203,7 @@ python '$__tool_directory__/elink.py'
         <param name="qss" value="id_list"/>
         <param name="id_list" value="1899688395"/>
       </conditional>
+      <param name="test_fixture" value="neighbor_score_nuccore_protein_xml.json"/>
       <output name="default" file="elink.elinkin_1link_id.tabular" ftype="tabular"/>
     </test>
   </tests>

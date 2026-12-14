@@ -6,13 +6,61 @@ from Bio import Entrez
 
 Entrez.tool = "GalaxyEutils_1_0"
 BATCH_SIZE = 200
+HERE = os.path.dirname(os.path.abspath(__file__))
+FIXTURE_DIR = os.path.join(HERE, 'fixtures')
+DTD_DIR = os.path.join(HERE, 'DTDs')
+
+try:
+    from Bio.Entrez.Parser import DataHandler
+    # NCBI's ELink DOCTYPE names elink.dtd, which Biopython does not ship under
+    # that name (see DTDs/README.md), so Biopython falls back to downloading it
+    # and parsing an ELink document needs a connection -- even when the document
+    # came from a local file or a test fixture, which is what the
+    # fixture-backed tests exist to avoid. Look in the tool's own DTDs
+    # directory first; Biopython's directory and the user's own cache stay as
+    # fallbacks, and a read-only tool directory is safe because Biopython only
+    # warns when it cannot cache a downloaded DTD there.
+    DataHandler.local_dtd_dir = DTD_DIR
+except ImportError:
+    # A Biopython without that attribute keeps its own lookup order.
+    pass
+
+
+def load_fixture(fixture_name):
+    """Return the recorded response bodies stored in a test fixture.
+
+    ``--test-fixture`` is fed by a ``type="hidden"`` parameter, which a user can
+    still set through the API, so the value is treated as untrusted input: only
+    a bare file name inside this tool's ``fixtures`` directory is accepted.
+    """
+    separators = [os.path.sep]
+    if os.path.altsep:
+        separators.append(os.path.altsep)
+    if (not fixture_name or fixture_name in ('.', '..')
+            or any(sep in fixture_name for sep in separators)):
+        raise ValueError(
+            "--test-fixture must name a file in %s, without path separators"
+            % FIXTURE_DIR)
+    path = os.path.abspath(os.path.join(FIXTURE_DIR, fixture_name))
+    if not path.startswith(FIXTURE_DIR + os.sep):
+        raise ValueError("--test-fixture must stay inside %s" % FIXTURE_DIR)
+    with open(path, 'r') as handle:
+        document = json.load(handle)
+    responses = document.get('responses') if isinstance(document, dict) else document
+    if (not isinstance(responses, list) or not responses
+            or not all(isinstance(response, str) for response in responses)):
+        raise ValueError(
+            "%s must hold a non-empty 'responses' list of recorded bodies" % path)
+    return list(responses)
 
 
 class Client(object):
 
-    def __init__(self, history_file=None, user_email=None, admin_email=None):
+    def __init__(self, history_file=None, user_email=None, admin_email=None,
+                 fixture=None):
         self.using_history = False
         self.using_parsedids = False
+        self.fixture_responses = load_fixture(fixture) if fixture else None
 
         if user_email is not None and admin_email is not None:
             Entrez.email = ';'.join((admin_email, user_email))
@@ -23,7 +71,7 @@ class Client(object):
         else:
             Entrez.email = os.environ.get('NCBI_EUTILS_CONTACT', None)
 
-        if Entrez.email is None:
+        if Entrez.email is None and self.fixture_responses is None:
             raise Exception("Cannot continue without an email; please set "
                             "administrator email in NCBI_EUTILS_CONTACT")
 
@@ -138,7 +186,16 @@ class Client(object):
     def summary(self, **payload):
         return Entrez.esummary(**payload).read()
 
+    def next_fixture_response(self):
+        """Return the next recorded response of a test fixture."""
+        if not self.fixture_responses:
+            raise Exception("Test fixture is exhausted: no recorded response "
+                            "left, record it again")
+        return self.fixture_responses.pop(0)
+
     def link(self, **payload):
+        if self.fixture_responses is not None:
+            return self.next_fixture_response()
         return Entrez.elink(**payload).read()
 
     def extract_history_from_xml_file(self, xml_file):

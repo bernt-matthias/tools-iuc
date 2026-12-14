@@ -11,12 +11,12 @@
             ],
             "linksetdbhistories": [
                 {
-                    "dbto": "gene",
-                    "linkname": "nuccore_gene",
+                    "dbto": "protein",
+                    "linkname": "nuccore_protein",
                     "querykey": "1"
                 }
             ],
-            "webenv": "MCID_69a05477d8ca431195043acc"
+            "webenv": "MCID_000000000000000000000000"
         }
     ]
 }

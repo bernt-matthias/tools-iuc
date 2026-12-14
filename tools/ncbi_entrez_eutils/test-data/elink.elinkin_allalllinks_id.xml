@@ -8,11 +8,11 @@
 		<Id>1896832511</Id>
 	</IdList>
 	<LinkSetDbHistory>
-		<DbTo>gene</DbTo>
-		<LinkName>nuccore_gene</LinkName>
+		<DbTo>protein</DbTo>
+		<LinkName>nuccore_protein</LinkName>
 		<QueryKey>1</QueryKey>
 	</LinkSetDbHistory>
-	<WebEnv>MCID_69a0548656bfd3cc4f09e924</WebEnv>
+	<WebEnv>MCID_000000000000000000000000</WebEnv>
 </LinkSet>
 </eLinkResult>
 

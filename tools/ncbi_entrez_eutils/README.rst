@@ -17,6 +17,13 @@ concatenation of the administrator's emails, and the user email, in
 hopes that NCBI will contact all relevant parties should their system be
 abused.
 
+Testing
+-------
+
+The tools call a live external API. The ELink tests replay recorded responses
+instead of querying NCBI; see ``fixtures/README.md`` for the format and how to
+record them, and ``DTDs/README.md`` for why the ELink DTD ships here.
+
 Additionally, since these are IP level blocks, the Galaxy tool author
 (@erasche) recommends using the following ``jobs_conf.xml`` snippet in
 order to place a system-wide restriction of 1 concurrent Entrez job
